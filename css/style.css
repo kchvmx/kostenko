@@ -365,7 +365,6 @@ html:not(.js) .site-header { position: static; }
 .gallery-grid-three li:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
 .gallery-grid figure { margin: 0; }
 .gallery-grid img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
-.gallery-grid figcaption { margin-top: 6px; text-align: center; font-size: .9375rem; color: var(--text-muted); }
 
 /* ---------- Каталог: аккордеоны ---------- */
 .acc { border-top: 1px solid rgba(17, 97, 68, .3); }
@@ -429,9 +428,14 @@ html:not(.js) .site-header { position: static; }
 
 /* ---------- Сетка отзывов: скриншоты не обрезаются, сохраняют свои пропорции ---------- */
 [hidden] { display: none !important; }
-.reviews-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
-.review { margin: 0; }
-.review img { width: 100%; height: auto; border-radius: var(--radius); }
+.reviews-group { margin-top: 24px; }
+.reviews-group h2 { margin-bottom: 12px; font-size: 1.5rem; }
+/* На телефоне по одному отзыву в ряд, чтобы текст переписки читался */
+.reviews-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.reviews-more { margin-top: 32px; text-align: center; }
+.reviews-more p { margin-bottom: 12px; font-size: 1.125rem; }
+.review { display: flex; align-items: center; justify-content: center; margin: 0; padding: 12px; background: var(--bg-white); border: 1px solid rgba(17, 97, 68, .18); border-radius: var(--radius); }
+.review img { max-width: 100%; height: auto; border-radius: 8px; }
 
 /* ---------- Футер ---------- */
 .site-footer {
@@ -495,7 +499,8 @@ html:not(.js) .site-header { position: static; }
 
   .page-head-grid { grid-template-columns: minmax(0, 1fr) 240px; align-items: center; gap: 40px; }
   .page-head-photo { max-width: 200px; }
-  .reviews-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .reviews-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .review:only-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); }
 
   .directions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .direction h3 { font-size: 1.5rem; min-height: 2.24em; }
