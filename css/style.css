@@ -1,9 +1,9 @@
 /* Простір краси · Beauty room by Kostenko Cosmetology
-   Общий стиль всех страниц. Mobile-first. Палитра v4 (тёмный зелёный + золото логотипа). */
+   Общий стиль всех страниц. Mobile-first. Палитра v6 (зелёный, выбранный клиенткой + золото логотипа). */
 
 :root {
-  --emerald-main: #163B2A;
-  --emerald-hover: #23573F;
+  --emerald-main: #116144;
+  --emerald-hover: #187653;
   --bg-white: #FFFFFF;
   --bg-mint: #EFF5F2;
   --text-main: #162922;
@@ -272,7 +272,7 @@ html:not(.js) .site-header { position: static; }
 }
 .direction h3 { margin-bottom: 14px; }
 .direction ul { list-style: none; margin-bottom: 18px; color: var(--text-muted); }
-.direction li { padding: 7px 0; border-bottom: 1px solid rgba(22, 59, 42, .18); line-height: 1.45; }
+.direction li { padding: 7px 0; border-bottom: 1px solid rgba(17, 97, 68, .18); line-height: 1.45; }
 .direction .text-link { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; margin-top: auto; font-weight: 600; }
 
 /* ---------- Простір ---------- */
@@ -290,8 +290,12 @@ html:not(.js) .site-header { position: static; }
   border: 1px solid var(--emerald-main);
   transform: rotate(45deg);
 }
-.space-photos { display: grid; gap: 12px; }
-.space-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); }
+/* Вертикальные фото: на телефоне холл крупно, под ним два кабинета */
+.space-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 10px; }
+.space-photos figure { margin: 0; }
+.space-photos figure:first-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 340px); }
+.space-photos figcaption { margin-top: 6px; text-align: center; font-size: .9375rem; color: var(--text-muted); }
+.space-photos img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: var(--radius); }
 
 /* ---------- Контакти ---------- */
 .contacts { display: grid; gap: 24px; }
@@ -364,8 +368,8 @@ html:not(.js) .site-header { position: static; }
 .gallery-grid figcaption { margin-top: 6px; text-align: center; font-size: .9375rem; color: var(--text-muted); }
 
 /* ---------- Каталог: аккордеоны ---------- */
-.acc { border-top: 1px solid rgba(22, 59, 42, .3); }
-.acc:last-of-type { border-bottom: 1px solid rgba(22, 59, 42, .3); }
+.acc { border-top: 1px solid rgba(17, 97, 68, .3); }
+.acc:last-of-type { border-bottom: 1px solid rgba(17, 97, 68, .3); }
 .acc summary {
   display: flex;
   align-items: center;
@@ -403,7 +407,7 @@ html:not(.js) .site-header { position: static; }
   gap: 4px 16px;
   flex-wrap: wrap;
   padding: 10px 0;
-  border-bottom: 1px solid rgba(22, 59, 42, .16);
+  border-bottom: 1px solid rgba(17, 97, 68, .16);
 }
 .service { flex: 1 1 200px; min-width: 0; }
 .service-meta { display: block; color: var(--text-muted); font-size: .875rem; }
@@ -466,7 +470,8 @@ html:not(.js) .site-header { position: static; }
 
   .person { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 24px; }
 
-  .space-photos { grid-template-columns: 1fr 1fr; }
+  .space-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .space-photos figure:first-child { grid-column: auto; width: auto; justify-self: stretch; }
 
   .gallery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .gallery-grid-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
