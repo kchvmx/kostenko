@@ -78,105 +78,78 @@
   });
 })();
 
-/* ---------- Синхронизация цен (заготовка) ----------
-   Скрипт меняет только текст элементов с data-price-id.
-   Пока SHEET_CSV_URL пуст, он ничего не делает.
-   Колонки CSV: id, page, tab, subcategory, group, name, detail, duration, price, price_note */
+/* ---------- Цены из Google Таблицы ----------
+   Таблица открыта по ссылке только на чтение. Колонки каждого листа: id | Розділ | Послуга | Ціна.
+   Скрипт меняет только текст элементов с data-price-id. Без кэша: цены берутся при каждой загрузке.
+   Таблица недоступна, ячейка пустая или непонятная — остаётся цена из HTML. */
 (function () {
   'use strict';
 
-  var SHEET_CSV_URL = '';
-  var CACHE_KEY = 'catalog:v1';
-  var CACHE_TTL = 6 * 60 * 60 * 1000;
-  var NBSP = ' ';
+  var SHEET_ID = '1DOMULoCcKIsFAlyT27fjO9S54RmAaCXgQzp9n08myso';
+  var NBSP = '\u00a0';
+  // Названия листов должны совпадать с вкладками таблицы
+  var COSMETOLOGY = ['Консультації', 'Естетична', 'Пілінги', 'Ін’єкційна', 'Апаратна'];
+  var MASSAGE = ['Масаж'];
 
-  if (!SHEET_CSV_URL) return;
+  var NUM = '([1-9]\\d{0,2}(?: \\d{3})+|[1-9]\\d{1,5})';
+  var SINGLE = new RegExp('^' + NUM + '$');
+  var RANGE = new RegExp('^' + NUM + ' ?[-–—] ?' + NUM + '$');
+  var PLUS = new RegExp('^\\+ ?' + NUM + '$');
+  var FROM = new RegExp('^від ' + NUM + '(?: до ' + NUM + ')?$', 'i');
 
-  // Разбор CSV с кавычками, запятыми и переносами строк внутри ячеек
-  function parseCsv(text) {
-    var rows = [], row = [], cell = '', quoted = false;
-    for (var i = 0; i < text.length; i++) {
-      var ch = text[i];
-      if (quoted) {
-        if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-        else if (ch === '"') quoted = false;
-        else cell += ch;
-      } else if (ch === '"') quoted = true;
-      else if (ch === ',') { row.push(cell); cell = ''; }
-      else if (ch === '\n' || ch === '\r') {
-        if (ch === '\r' && text[i + 1] === '\n') i++;
-        row.push(cell); rows.push(row); row = []; cell = '';
-      } else cell += ch;
-    }
-    if (quoted) throw new Error('CSV: unclosed quote');
-    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-    return rows;
+  function group(n) {
+    return n.replace(/ /g, '').replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
   }
 
-  // Голое число приводим к виду «1 500 грн», готовую строку оставляем как есть
-  function formatPrice(value) {
-    if (/^\d+$/.test(value)) {
-      return value.replace(/\B(?=(\d{3})+(?!\d))/g, NBSP) + NBSP + 'грн';
-    }
-    return value;
+  // «8500» → «8 500 грн». Всё, что не похоже на цену, возвращает null.
+  function formatPrice(raw) {
+    var v = String(raw).replace(/\s+/g, ' ').trim().replace(/ ?грн\.?$/i, '');
+    var m, out = null;
+    if ((m = v.match(SINGLE))) out = group(m[1]);
+    else if ((m = v.match(RANGE))) out = group(m[1]) + '–' + group(m[2]);
+    else if ((m = v.match(PLUS))) out = '+' + group(m[1]);
+    else if ((m = v.match(FROM))) out = 'від' + NBSP + group(m[1]) + (m[2] ? ' до ' + group(m[2]) : '');
+    return out === null ? null : out + NBSP + 'грн';
   }
 
-  function toPrices(text) {
-    var rows = parseCsv(text.replace(/^﻿/, ''));
-    var header = (rows.shift() || []).map(function (h) { return h.trim().toLowerCase(); });
-    var idCol = header.indexOf('id');
-    var priceCol = header.indexOf('price');
-    if (idCol < 0 || priceCol < 0) throw new Error('CSV: no id/price columns');
+  // Ответ gviz обёрнут в вызов функции: берём только JSON внутри
+  function readRows(text) {
+    var data = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    if (data.status === 'error') throw new Error('Sheet error');
+    return data.table.rows;
+  }
 
+  function apply(rows) {
     var prices = {};
-    rows.forEach(function (r) {
-      var id = (r[idCol] || '').trim();
-      var price = (r[priceCol] || '').trim();
-      if (id && price) prices[id] = formatPrice(price);
+    rows.forEach(function (row) {
+      var id = row.c[0] && row.c[0].v;
+      var cell = row.c[3];
+      if (!id || !cell || cell.v === null) return;
+      var price = formatPrice(cell.v);
+      if (price) prices[String(id).trim()] = price;
     });
-    if (!Object.keys(prices).length) throw new Error('CSV: empty');
-    return prices;
-  }
-
-  // Неизвестные id игнорируются: обходим только то, что уже есть на странице
-  function apply(prices) {
+    // Неизвестные id игнорируются: обходим только то, что уже есть на странице
     document.querySelectorAll('[data-price-id]').forEach(function (el) {
       var id = el.getAttribute('data-price-id');
-      if (Object.prototype.hasOwnProperty.call(prices, id)) el.textContent = prices[id];
+      if (!Object.prototype.hasOwnProperty.call(prices, id)) return;
+      var same = el.textContent.replace(/\s+/g, ' ') === prices[id].replace(/\s+/g, ' ');
+      if (!same) el.textContent = prices[id];
     });
   }
 
-  function readCache() {
-    try {
-      var data = JSON.parse(localStorage.getItem(CACHE_KEY));
-      if (data && data.prices && Date.now() - data.time < CACHE_TTL) return data.prices;
-    } catch (e) { /* хранилище недоступно или кэш повреждён */ }
-    return null;
-  }
-
-  function writeCache(prices) {
-    try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ time: Date.now(), prices: prices }));
-    } catch (e) { /* работаем без кэша */ }
-  }
-
-  function init() {
-    var cached = readCache();
-    if (cached) { apply(cached); return; }
-
-    fetch(SHEET_CSV_URL)
+  function load(sheet) {
+    var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID +
+      '/gviz/tq?tqx=out:json&headers=1&sheet=' + encodeURIComponent(sheet);
+    fetch(url, { cache: 'no-store', credentials: 'omit' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.text();
       })
-      .then(function (text) {
-        var prices = toPrices(text);
-        apply(prices);
-        writeCache(prices);
-      })
+      .then(function (text) { apply(readRows(text)); })
       .catch(function () { /* остаются цены из HTML */ });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  if (!window.fetch || !document.querySelector('[data-price-id]')) return;
+  var isMassage = document.querySelector('[data-price-id^="endo-"]');
+  (isMassage ? MASSAGE : COSMETOLOGY).forEach(load);
 })();
